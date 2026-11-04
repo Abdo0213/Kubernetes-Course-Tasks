@@ -1,0 +1,80 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: nginx-hello-deployment
+  labels:
+    app: nginx-hello
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: nginx-hello
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxSurge: 1
+      maxUnavailable: 0
+  template:
+    metadata:
+      labels:
+        app: nginx-hello
+    spec:
+      # Enable shared process namespace across all containers in the Pod
+      # This allows time-updater to see nginx's PID and access its filesystem via /proc/<PID>/root without volumes
+      shareProcessNamespace: true
+      
+      initContainers:
+        - name: init-done
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "done"
+              exit 0
+
+      containers:
+        # Main container: Writes initial HTML and serves via Nginx on port 80
+        - name: nginx
+          image: nginx:alpine
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "hello in MLOPS MENA COMMUNITY : $(date '+%Y-%m-%d %H:%M:%S')" > /usr/share/nginx/html/index.html
+              exec nginx -g "daemon off;"
+          ports:
+            - containerPort: 80
+              name: http
+          resources:
+            limits:
+              cpu: "100m"
+              memory: "64Mi"
+            requests:
+              cpu: "50m"
+              memory: "32Mi"
+
+        # Sidecar container: Periodically updates index.html via /proc/<pid>/root
+        - name: time-updater
+          image: busybox:1.36
+          command: ["sh", "-c"]
+          args:
+            - |
+              echo "Waiting for nginx process to start..."
+              while true; do
+                PID=$(pidof nginx 2>/dev/null | awk '{print $1}')
+                if [ -n "$PID" ] && [ -d "/proc/$PID/root/usr/share/nginx/html" ]; then
+                  echo "hello in MLOPS MENA COMMUNITY : $(date '+%Y-%m-%d %H:%M:%S')" > "/proc/$PID/root/usr/share/nginx/html/index.html"
+                fi
+                sleep 5
+              done
+          securityContext:
+            capabilities:
+              add:
+                - SYS_PTRACE
+          resources:
+            limits:
+              cpu: "50m"
+              memory: "32Mi"
+            requests:
+              cpu: "20m"
+              memory: "16Mi"
+
