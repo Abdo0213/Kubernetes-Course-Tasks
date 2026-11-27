@@ -1,0 +1,17 @@
+Thank you for installing {{ .Chart.Name }}!
+
+Release Name: {{ .Release.Name }}
+Namespace:    {{ .Release.Namespace }}
+
+The multi-tier web application with MySQL Read Replicas is being deployed:
+- App Replicas:        {{ .Values.app.replicaCount }}
+- MySQL Write Replica: {{ .Values.mysql.write.replicaCount }}
+- MySQL Read Replicas: {{ .Values.mysql.read.replicaCount }}
+
+To reach the application via Ingress port-forward (from admin terminal):
+  kubectl --context minikube port-forward -n ingress-nginx svc/ingress-nginx-controller 8080:80
+
+Then open in browser or curl:
+  http://localhost:8080
+  http://localhost:8080/api/info
+  http://localhost:8080/api/messages

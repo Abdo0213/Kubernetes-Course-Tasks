@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: webapp-config
+  labels:
+    {{- include "webapp-stack.labels" . | nindent 4 }}
+data:
+  APP_TITLE: {{ .Values.app.config.title | quote }}
+  APP_ENV: {{ .Values.app.config.env | quote }}
+  MYSQL_WRITE_HOST: "mysql-write"
+  MYSQL_READ_HOST: "mysql-read"
+  MYSQL_PORT: "3306"
+  MYSQL_DATABASE: {{ .Values.mysql.auth.database | quote }}
